@@ -460,13 +460,19 @@ class PredictionTable(Table):
 
     def plot_occ_map(self, **kwargs):
         from astropy.utils.exceptions import AstropyWarning
+        from .occmap import OccMap
+
         with warnings.catch_warnings():
             warnings.simplefilter('ignore', AstropyWarning)
             basename = kwargs.get('nameimg', None)
-            for i in range(len(self)):
-                if basename and len(self) > 1:
-                    kwargs['nameimg'] = f'{basename}_{i}'
-                self[i].plot_occ_map(**kwargs)
+            with OccMap(projection=kwargs.pop('projection', 'orthographic')) as occ_map:
+                for i, row in enumerate(self):
+                    options = dict(kwargs)
+                    if basename and len(self) > 1:
+                        options['nameimg'] = f'{basename}_{i}'
+                    occ_map.apply(row, **options)
+                    filepath = occ_map.savemap()
+                    print(f'{filepath.name} generated')
 
     plot_occ_map.__doc__ = PredictRow.plot_occ_map.__doc__
 
